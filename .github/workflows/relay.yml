@@ -1,0 +1,36 @@
+name: relay
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        required: true
+      body:
+        required: true
+      ctype:
+        required: false
+        default: text/plain
+      method:
+        required: false
+        default: POST
+      headers:
+        required: false
+        default: ''
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: send
+        env:
+          URL: ${{ inputs.url }}
+          BODY: ${{ inputs.body }}
+          CTYPE: ${{ inputs.ctype }}
+          METHOD: ${{ inputs.method }}
+          HDRS: ${{ inputs.headers }}
+        run: |
+          printf '%s' "$BODY" > /tmp/body
+          if [ -n "$HDRS" ]; then
+            curl -sS -m 45 -X "$METHOD" -H "Content-Type: $CTYPE" -H "$HDRS" --data-binary @/tmp/body -D /tmp/h -o /tmp/o -w 'HTTP %{http_code}\n' "$URL" || echo "curl_exit=$?"
+          else
+            curl -sS -m 45 -X "$METHOD" -H "Content-Type: $CTYPE" --data-binary @/tmp/body -D /tmp/h -o /tmp/o -w 'HTTP %{http_code}\n' "$URL" || echo "curl_exit=$?"
+          fi
+          echo '--- headers'; cat /tmp/h 2>/dev/null; echo '--- body'; head -c 2000 /tmp/o 2>/dev/null
